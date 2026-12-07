@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>hjem — Tesla OAuth Callback</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 560px; margin: 48px auto; padding: 0 20px; line-height: 1.5; color: #111; }
+    code, pre { background: #f3f4f6; border-radius: 6px; padding: 2px 6px; font-size: 13px; word-break: break-all; }
+    pre { padding: 12px; overflow-x: auto; }
+    a.btn { display: inline-block; margin-top: 12px; padding: 10px 16px; background: #111; color: #fff; text-decoration: none; border-radius: 8px; }
+    .muted { color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1 id="heading">Completing Tesla login…</h1>
+  <p id="status" class="muted">Forwarding authorization code to your local <code>hjem</code> CLI on 127.0.0.1.</p>
+  <p id="action"></p>
+  <div id="fallback" hidden>
+    <p class="muted">If the local CLI did not catch this automatically, pass this code to <code>hjem tesla login --code &lt;CODE&gt;</code>:</p>
+    <pre id="code-box"></pre>
+  </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code") || "";
+      var state = params.get("state") || "";
+      var err = params.get("error") || "";
+      var errDesc = params.get("error_description") || "";
+      var heading = document.getElementById("heading");
+      var status = document.getElementById("status");
+      var action = document.getElementById("action");
+      var fallback = document.getElementById("fallback");
+      var codeBox = document.getElementById("code-box");
+
+      if (err) {
+        heading.textContent = "Tesla authorization failed";
+        status.textContent = errDesc ? (err + ": " + errDesc) : err;
+        return;
+      }
+      if (!code) {
+        heading.textContent = "Tesla OAuth callback";
+        status.textContent = "No authorization code present in URL.";
+        return;
+      }
+
+      var port = 8765;
+      var m = state.match(/\.([0-9]{4,5})$/);
+      if (m) {
+        var parsed = parseInt(m[1], 10);
+        if (parsed >= 1024 && parsed <= 65535) {
+          port = parsed;
+        }
+      }
+
+      var localParams = new URLSearchParams();
+      localParams.set("code", code);
+      if (state) localParams.set("state", state);
+      var localUrl = "http://127.0.0.1:" + port + "/callback?" + localParams.toString();
+
+      var a = document.createElement("a");
+      a.className = "btn";
+      a.href = localUrl;
+      a.textContent = "Send code to local hjem";
+      action.appendChild(a);
+
+      codeBox.textContent = code;
+      fallback.hidden = false;
+
+      window.location.replace(localUrl);
+    })();
+  </script>
+</body>
+</html>
